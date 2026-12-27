@@ -31,3 +31,5 @@
 | 2026-09-21 | `summarize-gc.sh` 가 세대 ZGC Minor 주기(`y:` 접두)를 못 세던 버그 수정 (175 → 2068회) |
 | 2026-09-21 | leak-static 4종 완료. 가설 5 "Pause 기준 맞음, 단 할당 대기 증가" 로 판정 |
 | 2026-09-21 | README 를 리포트 형태로 재구성, 그래프 3종(`scripts/charts.py`) 추가, 핸드오프 문서를 `docs/00-handoff.md` 로 이동, 이 파일 신설 |
+| 2026-09-26 | `docs/04-diagnostic-tools.md` 추가 — 책 4장 도구별로 실제 실행한 명령·출력·검증한 관측 정리. jstat·jinfo·GUI 미사용, jcmd 로 대체, 핵심 관측은 GC 로그 |
+| 2026-12-23 | ZGC Allocation Stall 집계 오류 수정 — 주기 줄의 힙 크기(MB)까지 ms 로 더하고 있었음. zgc default 1,835 → 1,289s(최대 1,024 → 192ms), leak-static 2,422 → 1,836s, 세대 구분 효과 1/11.6 → 약 1/8. 문서와 그래프 2종 갱신, 결론은 그대로 |

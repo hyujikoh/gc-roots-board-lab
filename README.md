@@ -6,7 +6,7 @@ Spring 게시판 서버 하나를 놓고 **G1 · Shenandoah · ZGC · Generation
 
 ## 한 줄 결론
 
-**저지연 컬렉터는 "멈추지 않는" 대신 "할당을 재운다".** GC Pause 만 보면 Shenandoah·ZGC 는 G1 의 1/20~1/400 이지만, 2코어 환경에서 3분 부하를 걸자 Shenandoah 는 할당 스레드를 988초 재웠고(Pacing), ZGC 는 Allocation Stall 로 1,835초를 세웠다. "정지 1ms" 와 "응답 지연 1ms" 는 다른 말이다.
+**저지연 컬렉터는 "멈추지 않는" 대신 "할당을 재운다".** GC Pause 만 보면 Shenandoah·ZGC 는 G1 의 1/20~1/400 이지만, 2코어 환경에서 3분 부하를 걸자 Shenandoah 는 할당 스레드를 988초 재웠고(Pacing), ZGC 는 Allocation Stall 로 1,289초를 세웠다. "정지 1ms" 와 "응답 지연 1ms" 는 다른 말이다.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/time-budget-dark.svg">
@@ -46,12 +46,12 @@ G1 한 주기가 로그에 그대로 보인다: `Pause Young (Concurrent Start)`
 |---|---|---|---|---|
 | G1 | 4.7 s | 7.5 s | — | 없음 |
 | Shenandoah | 0.7 s | 8.2 s | **Pacing 988 s** | Degenerated 0 |
-| ZGC | 0.07 s | 7.4 s | **Allocation Stall 1,835 s** (24,649회, 최대 1.0 s) | 주기 672회 중 638회가 Stall 트리거 |
-| ZGC-gen | 0.03 s | 17.1 s | Allocation Stall 158 s (최대 160 ms) | Stall 이 ZGC 의 1/11.6 |
+| ZGC | 0.07 s | 7.4 s | **Allocation Stall 1,289 s** (24,011회, 최대 192 ms) | 주기 672회 중 638회가 Stall 트리거 |
+| ZGC-gen | 0.03 s | 17.1 s | Allocation Stall 158 s (최대 160 ms) | Stall 이 ZGC 의 약 1/8 |
 
 - **safepoint 도달 대기**: Pause 자체는 수십 µs 여도, 2코어에서 톰캣 스레드 100개를 세우는 데 그 100배가 든다. Shenandoah `[gc,stats]` 의 Net(0.16 ms) vs Gross(최대 902 ms) 차이가 그것.
 - **할당 대기**: 동시 GC 가 할당 속도를 못 따라가면 Shenandoah 는 Pacer 로 할당 스레드를 재우고, ZGC 는 Allocation Stall 로 세운다. 요청 스레드 입장에선 이게 곧 응답 지연이지만 `Pause` 로그에는 안 찍힌다.
-- **세대 구분 ZGC** 는 매번 힙 전체를 표시하지 않아 Stall 을 1/11.6 로 줄였다. 책의 "JDK 21 세대 구분 ZGC 도입" 이 왜 필요했는지가 여기서 보인다.
+- **세대 구분 ZGC** 는 매번 힙 전체를 표시하지 않아 Stall 을 약 1/8 로 줄였다. 책의 "JDK 21 세대 구분 ZGC 도입" 이 왜 필요했는지가 여기서 보인다.
 
 ### 3. 누수가 생기면 — 가설 5
 
@@ -66,8 +66,8 @@ G1 한 주기가 로그에 그대로 보인다: `Pause Young (Concurrent Start)`
 |---|---|---|
 | G1 | Mixed 평균 **5.4 → 8.5 ms** (분 단위 7.5 → 9.0 ms 로 누적 증가) | — |
 | Shenandoah | 0.21 → 0.31 ms (그대로) | **Degenerated GC 5회** (최대 131 ms), Pacing 988 → 1,364 s |
-| ZGC | 0.035 → 0.034 ms (그대로) | Stall 1,835 → **2,422 s**, 평균 74 → 98 ms |
-| ZGC-gen | 0.012 → 0.011 ms (그대로) | Stall 158 → **307 s** (×1.9), 최대 160 → 267 ms |
+| ZGC | 0.035 → 0.034 ms (그대로) | Stall 1,289 → **1,836 s**, 평균 54 → 76 ms |
+| ZGC-gen | 0.012 → 0.011 ms (그대로) | Stall 158 → **306 s** (×1.9), 최대 160 → 267 ms |
 
 가설("G1 만 길어진다")은 Pause 기준으로 맞다. 하지만 세 저지연 컬렉터 모두 대가를 다른 곳에서 치렀다.
 
@@ -78,7 +78,7 @@ G1 한 주기가 로그에 그대로 보인다: `Pause Young (Concurrent Start)`
 - 세대 구분 ZGC 의 Minor 주기 로그는 소문자 `y:` 접두를 쓴다. 대문자 `Y:` 만 잡으면 정지 횟수를 1/12 로 잘못 센다.
 - 호스트(M4 10코어)에서 돌리면 GC 스레드가 코어를 넉넉히 받아 차이가 흐려진다. `--cpus=2` 가 컬렉터 간 차이를 드러냈다.
 
-전체 수치와 로그 관찰은 [docs/02-collector-compare.md](docs/02-collector-compare.md), 실행별 기록은 `results/<collector>/<profile>/summary.md`.
+전체 수치와 로그 관찰은 [docs/02-collector-compare.md](docs/02-collector-compare.md), 실행별 기록은 `results/<collector>/<profile>/summary.md`. 각 관측을 어떤 명령으로 검증했는지(책 4장 도구 대응)는 [docs/04-diagnostic-tools.md](docs/04-diagnostic-tools.md).
 
 ## 가설과 판정
 
@@ -157,6 +157,7 @@ scripts/dump.sh g1 default mid                # 부하 중 힙 덤프 (루트 �
 │   ├── 01-gc-roots.md            힙 덤프로 확인한 루트 지도 (미실행)
 │   ├── 02-collector-compare.md   컬렉터 비교 전체 수치와 로그 관찰
 │   ├── 03-leak-scenarios.md      누수 시나리오별 루트 경로 (미실행)
+│   ├── 04-diagnostic-tools.md    4장 진단 도구를 실제로 어떤 명령으로 썼고 무엇을 검증했나
 │   └── img/                      README 그래프
 ├── BACKLOG.md                    잔여 작업과 이력
 └── Dockerfile

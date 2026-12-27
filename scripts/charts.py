@@ -51,7 +51,7 @@ def chart_cost(dark):
     (c1, c2), txt, sec = theme(dark)
     pause = [4.70, 0.72, 0.07, 0.03]
     reach = [7.5, 8.2, 7.4, 17.1]
-    alloc = [0, 988, 1835, 158]
+    alloc = [0, 988, 1289, 158]
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.9), dpi=100)
     for ax, data, title, unit in zip(axes,
             [pause, reach, alloc],
@@ -69,14 +69,14 @@ def chart_cost(dark):
 
 def chart_leak(dark):
     (c1, c2), txt, sec = theme(dark)
-    default = [0, 988, 1835, 158]
-    leak = [0, 1364, 2422, 307]
+    default = [0, 988, 1289, 158]
+    leak = [0, 1364, 1836, 306]
     x = np.arange(4); w = 0.36
     fig, ax = plt.subplots(figsize=(8, 4.2), dpi=100)
     b1 = ax.bar(x - w/2 - 0.01, default, w, color=c1, label="default")
     b2 = ax.bar(x + w/2 + 0.01, leak, w, color=c2, label="leak-static")
     ax.set_xticks(x); ax.set_xticklabels(C)
-    ax.set_ylabel("할당 대기 합계 (스레드·초)"); ax.set_ylim(0, 2900)
+    ax.set_ylabel("할당 대기 합계 (스레드·초)"); ax.set_ylim(0, 2200)
     ax.set_title("누수가 생기면 저지연 컬렉터는 '멈추는' 대신 '할당을 재운다'", loc="left", fontsize=12.5, color=txt, pad=12)
     bar_labels(ax, b1, lambda v: "0" if v == 0 else f"{v:,.0f}", sec); bar_labels(ax, b2, lambda v: "0" if v == 0 else f"{v:,.0f}", sec)
     ax.annotate("할당 대기 0\n(대신 Mixed GC 정지가\n5.4 → 8.5ms 로 늘어남)", (0, 60), ha="center", fontsize=9.5, color=sec)
